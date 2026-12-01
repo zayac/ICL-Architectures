@@ -1,0 +1,91 @@
+{
+  "checkpoints": {
+    "a_no_decay": {
+      "sha256": "5a9f7be22a4386a9682069a1a973a33a1b961d5395010ae5ea27935394181a7c"
+    },
+    "b_position": {
+      "sha256": "b293437fcc7e5c6062771434548fe8899d78a8a00902b32c8afb88726a6e58a4"
+    },
+    "c_mlp": {
+      "sha256": "f44972b49a6ad3f300aa9dc1f928b4c8c33ebfa90db12ccb34008b0cfff72462"
+    },
+    "d_mlp_position": {
+      "sha256": "1c183499ee9da89c1d4633665d4539d647834c1fd42b07ba38f41e7b6cdb09b1"
+    },
+    "fs_decay256": {
+      "sha256": "9a2d0bd587d32c2fd1ecedacce589a362e8730f9b53e05917f75823567c2470c"
+    }
+  },
+  "device": "cuda:0",
+  "repo_head": "0239795a39bc2c4a2433fe4c242837a8844d13ce",
+  "runtime": {
+    "cuda_version": "12.8",
+    "python_version": "3.11.18",
+    "torch_version": "2.9.0+cu128"
+  },
+  "script_sha256": "2d13af6f639a15a1b0c6397f8d3a6f818e8b56f116faa8a7d174a4be83b12ab4",
+  "seed": 42,
+  "synthetic": {
+    "classes": 5,
+    "contexts": [
+      250,
+      500,
+      750,
+      1000,
+      2000,
+      4000,
+      8000,
+      16000,
+      32000,
+      64000,
+      128000
+    ],
+    "features": 10,
+    "queries": 100,
+    "task": "tabular_prior",
+    "tasks": 500
+  },
+  "tabarena": {
+    "dataset_source": "https://github.com/autogluon/tabarena/blob/main/packages/tabarena/src/tabarena/benchmark/task/metadata/data/curated_tabarena_dataset_metadata.csv",
+    "datasets": [
+      [
+        46929,
+        "GiveMeSomeCredit",
+        150000
+      ],
+      [
+        46920,
+        "customer_satisfaction_in_airline",
+        129880
+      ],
+      [
+        46955,
+        "SDSS17",
+        78053
+      ],
+      [
+        46908,
+        "APSFailure",
+        76000
+      ],
+      [
+        46922,
+        "Diabetes130US",
+        71518
+      ]
+    ],
+    "ensemble_size": 10,
+    "folds": 5,
+    "inference_batch_size": 1,
+    "max_classes": 10,
+    "max_features": 20,
+    "max_samples": 1000000,
+    "preprocess_transforms": [
+      "none",
+      "power"
+    ],
+    "sample_order_permutation": true
+  },
+  "train_scope": "scratch",
+  "version": 1
+}

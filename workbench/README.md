@@ -33,6 +33,13 @@ python workbench/run.py --benchmark tabarena_largest_5 \
 
 Supported `--benchmark` suites from `PFNs`: `opencc`, `openml_large_dataset`, `tabarena_full`, `tabarena_medium` (>=10k rows), `tabarena_largest_5`. Use `--max-datasets` or `--dataset-ids` for quick checks, or pass multiple `--max-samples` values (e.g. `--max-samples 500 2000 8000 32000 128000`) to sweep table sizes and log scaling curves in W&B.
 
+## DeltaNet gate experiment
+
+The [five-model DeltaNet gate comparison](experiments/gate_scratch/README.md)
+includes matched training from scratch, synthetic context lengths up to 128,000
+rows, and evaluation on five TabArena datasets. The experiment page links to the
+recorded results and provides commands to reproduce the run.
+
 ## Optional: Remote Logging (Weights & Biases)
 
 Remote logging is disabled by default (no W&B account needed). To log run config, summary metrics, and per-split results to [Weights & Biases](https://wandb.ai), pass `--wandb-project` (and optionally `--wandb-entity` or `WANDB_ENTITY`):

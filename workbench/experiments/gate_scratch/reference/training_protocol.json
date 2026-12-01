@@ -1,0 +1,191 @@
+{
+  "protocol": {
+    "version": 1,
+    "train_scope": "scratch",
+    "initialization": "shared_random_backbone_paired_relu_gates",
+    "seed": 0,
+    "arms": {
+      "a_no_decay": {
+        "gate_variant": "none",
+        "beta_decay": "none"
+      },
+      "b_position": {
+        "gate_variant": "position",
+        "beta_decay": "none"
+      },
+      "c_mlp": {
+        "gate_variant": "mlp",
+        "beta_decay": "none"
+      },
+      "d_mlp_position": {
+        "gate_variant": "mlp_position",
+        "beta_decay": "none"
+      },
+      "fs_decay256": {
+        "gate_variant": "none",
+        "beta_decay": "online_inverse"
+      }
+    },
+    "mlp_hidden_size": 16,
+    "base_config": {
+      "priors": [
+        {
+          "prior_type": "mlp",
+          "max_num_classes": 10,
+          "prior_config": null,
+          "flexible": true,
+          "differentiable": true,
+          "differentiable_hyperparameters": null,
+          "max_num_features": 20,
+          "return_categorical_mask": true,
+          "nan_handling": true,
+          "different_generating_model_per_dataset": false,
+          "device": "cpu",
+          "__config_type__": "pfns.priors.tabpfn_prior_adapter:TabPFNPriorConfig"
+        }
+      ],
+      "optimizer": {
+        "optimizer": "adamw",
+        "lr": 3e-05,
+        "weight_decay": 0.01,
+        "frequency_of_heavy_lifting": null,
+        "optim_warmup_steps": 0,
+        "__config_type__": "pfns.optimizer.config:OptimizerConfig"
+      },
+      "model": {
+        "criterion": {
+          "num_classes": 10,
+          "reduction": "none",
+          "__config_type__": "pfns.model.criterions:CrossEntropyConfig"
+        },
+        "backbone": {
+          "model_type": "deltanet",
+          "config_kwargs": {
+            "hidden_size": 320,
+            "num_hidden_layers": 12,
+            "num_heads": 4,
+            "intermediate_size": 640,
+            "hidden_act": "swish",
+            "norm_eps": 1e-06,
+            "use_cache": true,
+            "use_short_conv": false,
+            "vocab_size": 1
+          },
+          "sequence_mode": "Comb_ST",
+          "cache_chunk_size": null,
+          "bidirectional": false,
+          "bidirectional_share_weights": true,
+          "bidirectional_state_fusion": "mean_output_mean_cache",
+          "state_passing": false,
+          "state_passing_dropout": 0.1,
+          "state_weaving": false,
+          "include_self_term": true,
+          "final_state_readout": true,
+          "deltanet_beta_decay": "none",
+          "deltanet_beta_decay_t0": 256,
+          "deltanet_beta_decay_tokens_per_step": 1,
+          "deltanet_gate_variant": "none",
+          "deltanet_gate_hidden_size": 16,
+          "mimetic_init": false,
+          "mimetic_init_layer_indices": null,
+          "mimetic_init_mode": "gate_only",
+          "__config_type__": "pfns.model.backbones:FLABackboneConfig"
+        },
+        "encoder": {
+          "variable_num_features_normalization": true,
+          "nan_handling": true,
+          "constant_normalization_mean": 0.0,
+          "constant_normalization_std": 1.0,
+          "train_normalization": true,
+          "high_cardinality_categorical_threshold": 10,
+          "hidden_size": null,
+          "use_categorical_encoder": true,
+          "max_categories": 100,
+          "__config_type__": "pfns.model.encoders:EncoderConfig"
+        },
+        "y_encoder": {
+          "variable_num_features_normalization": false,
+          "nan_handling": true,
+          "constant_normalization_mean": 0.0,
+          "constant_normalization_std": 1.0,
+          "train_normalization": false,
+          "high_cardinality_categorical_threshold": 10,
+          "hidden_size": null,
+          "use_categorical_encoder": false,
+          "max_categories": 100,
+          "__config_type__": "pfns.model.encoders:EncoderConfig"
+        },
+        "style_encoder": null,
+        "y_style_encoder": null,
+        "decoder_dict": null,
+        "emsize": 320,
+        "features_per_group": 20,
+        "attention_between_features": false,
+        "interleave_x_y_pairs": false,
+        "feature_positional_embedding": null,
+        "model_extra_args": null,
+        "nhid": null,
+        "nlayers": null,
+        "nhead": null,
+        "seed": 0,
+        "__config_type__": "pfns.model.model_config:ModelConfig"
+      },
+      "batch_shape_sampler": {
+        "batch_size": 8,
+        "min_single_eval_pos": 64,
+        "max_seq_len": 1000,
+        "batch_size_stages": null,
+        "dynamic_batch_size_compensate_grad_accumulation": false,
+        "min_num_features": 2,
+        "max_num_features": 20,
+        "fixed_num_test_instances": null,
+        "eval_pos_split_pct_min": null,
+        "eval_pos_split_pct_max": null,
+        "seq_len_stages": null,
+        "seed": 1303167960,
+        "__config_type__": "pfns.batch_shape_sampler:BatchShapeSamplerConfig"
+      },
+      "epochs": 20,
+      "steps_per_epoch": 2000,
+      "aggregate_k_gradients": 2,
+      "n_targets_per_input": 1,
+      "train_mixed_precision": true,
+      "train_mixed_precision_dtype": "bf16",
+      "skip_grad_norm_spike_factor": 5.0,
+      "scheduler": "cosine_decay",
+      "warmup_epochs": 1,
+      "min_lr": 2e-06,
+      "train_state_dict_save_path": null,
+      "train_state_dict_load_path": null,
+      "test_priors": null,
+      "validation_period": 5,
+      "test_steps_per_epoch": 32,
+      "verbose": true,
+      "progress_bar": true,
+      "wandb": null,
+      "wandb_run_id": null,
+      "dataloader_class": null,
+      "num_workers": 0,
+      "debug_spike_enabled": false,
+      "debug_spike_threshold": 3.0,
+      "debug_spike_max_saves": 50,
+      "loss_jump_enabled": false,
+      "restart_on_loss_jump": false,
+      "__config_type__": "pfns.train:MainConfig"
+    },
+    "data_seed_namespace": "gate-pilot-v1",
+    "position": "log1p_zero_based_row",
+    "pretrained_checkpoint": null,
+    "implementation_sha256": {
+      "run_gate_scratch.py": "da5d93da3ea60a5e81603a5d73151193f1aa4b2e611710c676fc71d14db32438",
+      "run_gate_pilot.py": "b146dc0281fb3871bdb5aafd6ecffbf81968b59bb50664c2d60839510ae2b650",
+      "PFNs/configs/fla/fla_config.py": "97b1b466f1fd4213aa6d77546aee4537087c2101e5d8ae01c1222abb90c36247",
+      "PFNs/configs/config_utils.py": "df596b8f83b3a069e3ace3354208be4f39c93091a562d4ebe4b07ca1731525e1",
+      "PFNs/pfns/model/deltanet_gate.py": "e638b4e5984eeb78773cecbec3450ff912bd2ec017ccbc1dbfd35386db8967f6",
+      "PFNs/pfns/model/backbones.py": "78b032b3dbfff548cc4f7b85052d86afb8e6c257187397ee87fed102519471b8",
+      "PFNs/pfns/model/fla_patches.py": "6a8a36fa2c8f47a6d359b5edf0649050819738155d977e23eaf0db80cd4ad51f",
+      "PFNs/pfns/train.py": "208bc83cf3d8e7aae57f96fa9c527959a9f7707ab85ccd03e204e023c3230ebf"
+    }
+  },
+  "protocol_sha256": "c9a27ddb2ed440eafea9a6539934245142f6952cc4519933fb9a877f212b9994"
+}

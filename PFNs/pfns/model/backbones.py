@@ -24,6 +24,12 @@ from fla.models import LinearAttentionConfig, LinearAttentionModel
 from fla.models.utils import Cache as FLACache
 
 from pfns import base_config
+from pfns.model.deltanet_gate import (
+    DELTANET_GATE_VARIANTS,
+    DeltaNetGateVariant,
+    deltanet_gate_position,
+    install_deltanet_gates,
+)
 from pfns.model.fla_mimetic_init import MimeticInitMode, apply_mimetic_fla_init
 from pfns.model.fla_patches import (
     DELTANET_BETA_DECAY_MODES,
@@ -385,6 +391,9 @@ class FLABackboneConfig(BackboneConfig):
     deltanet_beta_decay_t0: int = 1000
     # Tokens that share one decay step; 2 for interleaved x/y pairs (Int_* modes).
     deltanet_beta_decay_tokens_per_step: int = 1
+    # Opt-in gate adapters; "none" preserves original modules/state-dict keys.
+    deltanet_gate_variant: DeltaNetGateVariant = "none"
+    deltanet_gate_hidden_size: int = 16
     mimetic_init: bool = False
     mimetic_init_layer_indices: tuple[int, ...] | list[int] | None = None
     mimetic_init_mode: MimeticInitMode = "gate_only"
@@ -459,6 +468,32 @@ class FLABackboneConfig(BackboneConfig):
             raise ValueError(
                 "deltanet_beta_decay_tokens_per_step > 1 requires deltanet_beta_decay != 'none'."
             )
+        if self.deltanet_gate_variant not in DELTANET_GATE_VARIANTS:
+            raise ValueError(f"Unknown deltanet_gate_variant: {self.deltanet_gate_variant!r}.")
+        if self.deltanet_gate_variant != "none":
+            if (
+                self.model_type != "deltanet"
+                or self.sequence_mode != "Comb_ST"
+                or not self.final_state_readout
+            ):
+                raise ValueError(
+                    "DeltaNet gate adapters require model_type='deltanet', "
+                    "Comb_ST and final_state_readout=True."
+                )
+            if (
+                self.bidirectional or self.state_passing or self.state_weaving
+                or self.deltanet_beta_decay != "none"
+            ):
+                raise ValueError(
+                    "DeltaNet gate adapters do not support bidirectionality, "
+                    "state passing/weaving or fixed decay."
+                )
+            if (
+                isinstance(self.deltanet_gate_hidden_size, bool)
+                or not isinstance(self.deltanet_gate_hidden_size, int)
+                or self.deltanet_gate_hidden_size < 1
+            ):
+                raise ValueError("deltanet_gate_hidden_size must be a positive integer.")
         if self.state_weaving:
             if self.sequence_mode != "Comb_ST":
                 raise ValueError("state_weaving currently supports only sequence_mode='Comb_ST'.")
@@ -520,6 +555,8 @@ class FLABackboneConfig(BackboneConfig):
             backbone_kwargs["deltanet_beta_decay_tokens_per_step"] = (
                 self.deltanet_beta_decay_tokens_per_step
             )
+            backbone_kwargs["deltanet_gate_variant"] = self.deltanet_gate_variant
+            backbone_kwargs["deltanet_gate_hidden_size"] = self.deltanet_gate_hidden_size
 
         return backbone_cls(**backbone_kwargs)
 
@@ -548,6 +585,8 @@ class FLABackbone(Backbone):
         deltanet_beta_decay: str = "none",
         deltanet_beta_decay_t0: int = 1000,
         deltanet_beta_decay_tokens_per_step: int = 1,
+        deltanet_gate_variant: DeltaNetGateVariant = "none",
+        deltanet_gate_hidden_size: int = 16,
     ):
         super().__init__()
         self.fla = fla_model.model if hasattr(fla_model, "model") else fla_model
@@ -561,6 +600,23 @@ class FLABackbone(Backbone):
         self.deltanet_beta_decay = str(deltanet_beta_decay)
         self.deltanet_beta_decay_t0 = int(deltanet_beta_decay_t0)
         self.deltanet_beta_decay_tokens_per_step = int(deltanet_beta_decay_tokens_per_step)
+        self.deltanet_gate_variant = deltanet_gate_variant
+        self.deltanet_gate_hidden_size = deltanet_gate_hidden_size
+        if deltanet_gate_variant != "none":
+            if (
+                not isinstance(self.fla, DeltaNetModel)
+                or self.sequence_mode != "Comb_ST"
+                or not self.final_state_readout
+            ):
+                raise ValueError(
+                    "DeltaNet gate adapters require a DeltaNet Comb_ST backbone "
+                    "with final-state readout."
+                )
+            if state_passing or state_weaving or self.deltanet_beta_decay != "none":
+                raise ValueError(
+                    "DeltaNet gate adapters do not support state passing/weaving or fixed decay."
+                )
+            install_deltanet_gates(self.fla, deltanet_gate_variant, deltanet_gate_hidden_size)
         self.state_weaving = bool(state_weaving)
         self.state_passing = (
             FLAStatePassing(dropout_prob=state_passing_dropout)
@@ -734,6 +790,11 @@ class FLABackbone(Backbone):
                 x_batched,
                 cache_params=initial_cache_params,
                 return_cache=True,
+                deltanet_beta_decay_start=(
+                    self._beta_decay_steps_in_cache(self._cache_seq_length(initial_cache_params))
+                    if self.deltanet_gate_variant != "none" and initial_cache_params is not None
+                    else 0
+                ),
             )
         cached_state = {"cache_params": cache_params}
         out = self._unprepare_fla_output(train_out, shape_info)
@@ -861,6 +922,15 @@ class FLABackbone(Backbone):
         """
         model = self.fla
         contexts: list[tp.ContextManager[tp.Any]] = []
+        if self.deltanet_gate_variant != "none":
+            contexts.append(deltanet_gate_position(
+                start_position=deltanet_beta_decay_start,
+                tokens_per_step=(
+                    self.deltanet_beta_decay_tokens_per_step
+                    if deltanet_beta_decay_tokens_per_step is None
+                    else int(deltanet_beta_decay_tokens_per_step)
+                ),
+            ))
         contexts.append(_maybe_patch_shortconv_forward_pytorch(use_custom_shortconv or use_custom_recurrent))
         patch_registry: tuple[
             tuple[
